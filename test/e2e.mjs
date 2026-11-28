@@ -98,6 +98,27 @@ await page.waitForFunction(() => /hersteld/.test(document.querySelector('#st2').
 assert.match(await txt('#jaren'), /2026/);
 assert.match(await txt('#report .banner'), /De cijfers sluiten/); ok('na herladen en opnieuw inlezen is alles hersteld');
 
+// 6b. specificatieplicht: categorie boven EUR 2.000
+await page.setInputFiles('#fileCsv', fix('voorbeeld-groot-2026.csv'));
+await page.waitForFunction(() => /4 transacties/.test(document.querySelector('#st2').textContent));
+assert.match(await txt('#repBanner'), /Energie \(gas en elektra\) komt uit op € 2\.400,00, meer dan € 2\.000,00: specificatie en bonnen\/facturen ontbreken/);
+assert.equal(await page.locator('#repSpecs details.spec').count(), 1);
+assert.match(await txt('#repSpecs [data-spec]'), /Specificatie en bonnen ontbreken/); ok('boven EUR 2.000: rapport eist specificatie en bonnen');
+await page.fill('#repSpecs textarea[aria-label^="Specificatie en toelichting"]', 'Jaarafrekening energie in twee delen.');
+assert.match(await txt('#repSpecs [data-spec]'), /Bonnen\/facturen ontbreken/); assert.match(await txt('#repBanner'), /bonnen\/facturen ontbreken/);
+await page.fill('#repSpecs textarea[aria-label^="Bonnen en facturen"]', 'Energie BV, 03-02-2026, 1500,00\nEnergie BV, 03-03-2026, 900,00');
+assert.match(await txt('#repSpecs [data-spec]'), /^Compleet$/); assert.doesNotMatch(await txt('#repBanner'), /Energie/); ok('na invullen is de specificatie compleet en verdwijnt de melding');
+await page.waitForFunction(() => { const r = JSON.parse(localStorage.getItem('fake-db')).rap[0]; return r && r.specificaties && Object.keys(r.specificaties).length === 1; });
+if (process.env.SHOT) { await page.locator('#repSpecs').scrollIntoViewIfNeeded(); await page.locator('#repSpecs').screenshot({ path: process.env.SHOT }); }
+const [dlSpec] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Word-verslag maken/ }).click()]);
+await dlSpec.saveAs('/tmp/spec.docx');
+const dx = (await import('node:child_process')).execFileSync('unzip', ['-p', '/tmp/spec.docx', 'word/document.xml']).toString('utf8');
+assert.ok(dx.includes('Specificatie uitgavenposten boven') && dx.includes('Jaarafrekening energie in twee delen.') && dx.includes('Energie BV, 03-03-2026, 900,00')); ok('Word-verslag bevat specificatie, transacties en bonnenlijst');
+await page.reload(); await page.waitForSelector('#workspace:not([hidden])');
+await page.setInputFiles('#fileCsv', fix('voorbeeld-groot-2026.csv'));
+await page.waitForFunction(() => /hersteld/.test(document.querySelector('#st2').textContent));
+assert.match(await txt('#repSpecs [data-spec]'), /^Compleet$/); ok('specificatie komt terug na herladen');
+
 // 7. conflict
 await page.evaluate(() => { window.__fake.conflictOnce = true; });
 await page.locator('#profileForm summary', { hasText: /^Zaak$/ }).click();

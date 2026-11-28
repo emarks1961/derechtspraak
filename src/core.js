@@ -4,6 +4,7 @@
 const CAT_IN = ['Salaris','Uitkering (UWV / Uitvoeringsinstituut)','Pensioen','Vakantiegeld','Inkomen uit onderneming','Bijzondere bijstand bewind/mentor/curator','Bijzondere bijstand overig','Huurinkomsten','Belastingteruggave','Toeslagen - huurtoeslag','Toeslagen - zorgtoeslag','Toeslagen - kinderopvangtoeslag','Toeslagen - kindgebonden budget','Tegemoetkoming reiskosten','Tegemoetkoming ziektekosten/WLZ','Rente','Dividend','Schenkingen','Nalatenschap','Alimentatie','Kinderbijslag','Studiefinanciering betrokkene','Terugstorting derden','Vrijwilligersvergoeding'];
 const CAT_OUT = ['Leefgeld/zakgeld','Huur/kostgeld','Hypotheek (rente en aflossing)','Eigen bijdrage zorg met verblijf','Energie (gas en elektra)','Water','Vaste telefoon, televisie en internet','Mobiele telefoon','Servicekosten (te)huis','Premie zorgverzekering','Premie verzekeringen brand/inboedel/aansprakelijkheid','Premie autoverzekering','Premie uitvaartverzekering','Premie pakketverzekering/overige verzekeringen','Kleding en schoenen','Persoonlijke verzorging','Rente en aflossing schulden (anders dan hypotheek)','Bankkosten','Debetrente','Inkomstenbelasting','Motorrijtuigbelasting','Gemeentelijke heffingen','Waterschapsbelastingen','Overige belastingen','Eigen bijdrage WLZ/ziektekosten','Eigen bijdrage WMO/CAK','Eigen risico zorgverzekering','Kosten auto (anders dan verzekeringen en motorrijtuigenbelasting)','Reiskosten betrokkene','Reiskosten derden',"Hobby's/contributies/abonnementen",'Vakantie/uitjes','Boetes','Giften en schenkingen (machtiging)','Cadeaus','Uitgave ingevolge machtiging','Beloning curator/bewindvoerder','Beloning mentor','Kinderopvang','Juridische kosten','Medische kosten/medicatie','Alimentatie','Boedelafdracht (Msnp/Wsnp)','Kosten dieren','Ouderbijdrage LBIO'];
 const OVERIG = 'O:Overige uitgaven';
+const SPEC_LIMIT = 200000;   // uitgavencategorie boven EUR 2.000,00 (in centen): specificatie met bonnen/facturen verplicht
 const INTERN = 'X:Intern';
 const CATS = [
   ...CAT_IN.map(l => ({ key: 'I:' + l, label: l, type: 'I' })),
@@ -193,14 +194,28 @@ function computeReport(txs, accounts, ctx) {
     if (t.amount < 0) { const k = t.iban + '>' + t.cpIban; ti[k] = ti[k] || { van: t.iban, naar: t.cpIban, cents: 0 }; ti[k].cents += -t.amount; }
   });
   const interne = Object.values(ti);
+  // Specificatieplicht: een uitgavencategorie boven SPEC_LIMIT vraagt om een specificatie en de bonnen/facturen.
+  const specCtx = ctx.specs || {};
+  const specs = [...expense, { key: OVERIG, label: 'Overige uitgaven', cents: overigeTotal }]
+    .filter(x => x.cents > SPEC_LIMIT)
+    .map(x => {
+      const sp = specCtx[x.key] || {};
+      const tekst = String(sp.tekst || '').trim(), bijlagen = String(sp.bijlagen || '').trim();
+      const items = txs.filter(t => !t.internal && t.cat === x.key).map(t => ({ id: t.id, date: t.date, name: t.cp, desc: t.desc, cents: -t.amount })).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+      return { key: x.key, label: x.label, cents: x.cents, items, tekst, bijlagen, hasText: !!tekst, hasDocs: !!bijlagen, complete: !!tekst && !!bijlagen };
+    });
   const warnings = [];
   if (unassigned.length) warnings.push({ lvl: 'err', msg: unassigned.length + ' transactie(s) zijn nog niet ingedeeld (samen ' + eur(un) + ').' });
   if (!known) warnings.push({ lvl: 'err', msg: 'Begin- of eindsaldo ontbreekt voor een rekening. Vul het handmatig in.' });
   if (known && dev !== 0) warnings.push({ lvl: 'err', msg: 'Afwijking tussen saldoverschil (F) en inkomen min uitgaven (C): ' + eur(dev) + '. De rechtbank vraagt hiervoor een toelichting.' });
   accs.forEach(a => { if (a.issues.length) warnings.push({ lvl: 'warn', msg: 'Rekening ' + a.iban + ': het saldo sluit niet aan na ' + a.issues.length + ' transactie(s), eerste op ' + nlDate(a.issues[0].date) + '. Mogelijk ontbreken er regels in de export.' }); });
+  specs.filter(x => !x.complete).forEach(x => {
+    const mist = !x.hasText && !x.hasDocs ? 'specificatie en bonnen/facturen ontbreken' : !x.hasText ? 'specificatie ontbreekt' : 'bonnen/facturen ontbreken';
+    warnings.push({ lvl: 'err', msg: x.label + ' komt uit op ' + eur(x.cents) + ', meer dan ' + eur(SPEC_LIMIT) + ': ' + mist + '.' });
+  });
   if (internNet !== 0) warnings.push({ lvl: 'warn', msg: 'Interne overboekingen heffen elkaar niet op (' + eur(internNet) + '). Mogelijk is een van de rekeningen niet ingelezen.' });
   if (ctx.period.multi) warnings.push({ lvl: 'warn', msg: 'De bestanden bevatten meerdere jaren. Het verslag gebruikt ' + ctx.period.year + ' als periode.' });
-  return { period: ctx.period, income, expense, overige, overigeTotal, interne, internNet, A, B, C, D, E, F, dev, accounts: accs, unassigned: unassigned.length, unassignedSum: un, warnings };
+  return { period: ctx.period, income, expense, overige, overigeTotal, interne, internNet, A, B, C, D, E, F, dev, accounts: accs, unassigned: unassigned.length, unassignedSum: un, specs, warnings };
 }
 
 /* ---------- ZIP (store) ---------- */
@@ -331,6 +346,21 @@ function buildDocx(m, p) {
   if ((vak && vak.cents) || (p.toelichtingVakantie || '').trim()) {
     B.push(wh('Toelichting uitgavenposten'), wp('Toelichting op de post “Vakantie/uitjes”', { bold: true, before: 80, after: 40, keepNext: true }), wtext(p.toelichtingVakantie));
   }
+  if (m.specs && m.specs.length) {
+    B.push(wh('Specificatie uitgavenposten boven ' + eur(SPEC_LIMIT)));
+    B.push(wp('Voor de onderstaande uitgavenposten is een specificatie met bonnen en facturen bijgevoegd.', { before: 40, after: 80 }));
+    m.specs.forEach(x => {
+      B.push(wsub(x.label + ' (totaal ' + eur(x.cents) + ')'));
+      B.push(wtable([1300, 2900, 3638, 1800], [
+        [{ t: 'Datum', b: 1, fill: SHADE }, { t: 'Naam', b: 1, fill: SHADE }, { t: 'Omschrijving', b: 1, fill: SHADE }, { t: 'Bedrag', b: 1, fill: SHADE, a: 'right' }],
+        ...x.items.map(o => [nlDate(o.date), o.name, o.desc, { t: eur(o.cents), a: 'right' }]),
+        [{ t: 'Totaal', b: 1, fill: SHADE }, { t: '', fill: SHADE }, { t: '', fill: SHADE }, { t: eur(x.cents), b: 1, fill: SHADE, a: 'right' }]]));
+      B.push(wp('Specificatie en toelichting', { bold: true, before: 100, after: 40, keepNext: true }), wtext(x.tekst || '(specificatie invullen)'));
+      B.push(wp('Bijgevoegde bonnen en facturen', { bold: true, before: 100, after: 40, keepNext: true }));
+      const docs = x.bijlagen.split(/\r?\n/).map(t => t.trim()).filter(Boolean);
+      if (docs.length) docs.forEach((d, i) => B.push(wp((i + 1) + '. ' + d))); else B.push(wp('(bonnen en facturen vermelden)'));
+    });
+  }
   B.push(wh('Ondertekening'), kv([
     ['Betrokkene is in staat het verslag te begrijpen en beoordelen', p.begrijpt], ['Vindt u dat de betrokkene in staat is het verslag te begrijpen en te beoordelen?', p.oordeel],
     ['Is het verslag besproken met betrokkene?', p.besproken], ['Op welke manier is het verslag besproken met de betrokkene?', p.besprokenWijze],
@@ -416,4 +446,4 @@ function buildXlsx(m, txs) {
     ...sheets.map((s, i) => ({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: s[1] }))]);
 }
 
-if (typeof module !== 'undefined') module.exports = { CATS, CAT_IN, CAT_OUT, OVERIG, INTERN, CAT_BY_KEY, toCents, eur, num, nlDate, decodeBytes, parseCsv, readStatement, combineRows, analyseAccounts, detectPeriod, classify, counterparties, computeReport, buildDocx, buildXlsx, keyOf };
+if (typeof module !== 'undefined') module.exports = { SPEC_LIMIT, CATS, CAT_IN, CAT_OUT, OVERIG, INTERN, CAT_BY_KEY, toCents, eur, num, nlDate, decodeBytes, parseCsv, readStatement, combineRows, analyseAccounts, detectPeriod, classify, counterparties, computeReport, buildDocx, buildXlsx, keyOf };

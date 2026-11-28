@@ -47,7 +47,7 @@ const LAST = 'rv-laatste-dossier';
 const S = {
   user: null, dossiers: [], d: null, recovery: false, conflict: false,
   profile: { ...DEFAULTS }, rules: [], labels: {},
-  rows: [], names: [], dups: 0, accounts: [], period: null, overrides: {}, manual: {}, filter: 'todo', q: '', open: new Set(), txs: [], cps: [], model: null, sample: false,
+  rows: [], names: [], dups: 0, accounts: [], period: null, overrides: {}, manual: {}, specs: {}, filter: 'todo', q: '', open: new Set(), txs: [], cps: [], model: null, sample: false,
   rap: { jaar: null, versie: null, ready: false }, jaren: [],
 };
 const canEdit = () => !!S.d && (S.d.rol === 'eigenaar' || S.d.rol === 'bewerker');
@@ -141,7 +141,7 @@ async function openDossier(id) {
   renderTop(); renderWorkspace(); renderProfile(); renderAll(); settingsMsg(); refreshJaren();
 }
 function resetCsv() {
-  S.rows = []; S.names = []; S.dups = 0; S.accounts = []; S.period = null; S.overrides = {}; S.manual = {}; S.txs = []; S.cps = []; S.model = null; S.sample = false;
+  S.rows = []; S.names = []; S.dups = 0; S.accounts = []; S.period = null; S.overrides = {}; S.manual = {}; S.specs = {}; S.txs = []; S.cps = []; S.model = null; S.sample = false;
   S.open = new Set(); S.filter = 'todo'; S.q = ''; S.rap = { jaar: null, versie: null, ready: false };
 }
 
@@ -211,11 +211,11 @@ async function flushRap() {
   rBusy = true; rDirty = false;
   try {
     for (let poging = 0; poging < 2; poging++) {
-      const r = await api.saveRapportage(S.d.id, S.rap.jaar, S.rap.versie, { overrides: S.overrides, handmatig: S.manual });
+      const r = await api.saveRapportage(S.d.id, S.rap.jaar, S.rap.versie, { overrides: S.overrides, handmatig: S.manual, specificaties: S.specs });
       if (r) { S.rap.versie = r.versie; if (!dDirty && !rDirty) setSave('ok', 'Opgeslagen'); refreshJaren(); break; }
       // iemand anders was ons voor: voeg hun keuzes samen met de onze (de onze gelden) en probeer opnieuw
       const cur = await api.rapportage(S.d.id, S.rap.jaar);
-      if (cur) { S.overrides = { ...cur.overrides, ...S.overrides }; S.manual = { ...cur.handmatig, ...S.manual }; S.rap.versie = cur.versie; } else S.rap.versie = null;
+      if (cur) { S.overrides = { ...cur.overrides, ...S.overrides }; S.manual = { ...cur.handmatig, ...S.manual }; S.specs = { ...(cur.specificaties || {}), ...S.specs }; S.rap.versie = cur.versie; } else S.rap.versie = null;
       recompute(); renderAll();
     }
   } catch (e) { rDirty = true; setSave('err', 'Niet opgeslagen. Klik om opnieuw te proberen.'); say('st3', 'Opslaan van de indeling mislukt: ' + e.message, 'err'); }
@@ -233,7 +233,7 @@ async function refreshJaren() {
 function recompute() {
   S.txs = classify(S.rows, S.rules, S.overrides);
   S.cps = counterparties(S.txs, S.rules);
-  S.model = S.rows.length ? computeReport(S.txs, S.accounts, { manual: S.manual, labels: S.labels, period: S.period }) : null;
+  S.model = S.rows.length ? computeReport(S.txs, S.accounts, { manual: S.manual, labels: S.labels, period: S.period, specs: S.specs }) : null;
 }
 let tmr = 0;
 function later(fn) { clearTimeout(tmr); tmr = setTimeout(fn, 250); }
@@ -282,7 +282,7 @@ async function setRows(lists, names, sample) {
   const c = combineRows(lists);
   S.rows = c.rows; S.dups = c.dups; S.names = names; S.sample = sample;
   S.accounts = analyseAccounts(S.rows); S.period = detectPeriod(S.rows);
-  S.overrides = {}; S.manual = {}; S.open = new Set(); S.filter = 'todo'; S.q = '';
+  S.overrides = {}; S.manual = {}; S.specs = {}; S.open = new Set(); S.filter = 'todo'; S.q = '';
   S.rap = { jaar: Number(S.period.year), versie: null, ready: false };
   recompute();
   say('st2', (sample ? 'Voorbeeld geladen (verzonnen gegevens, niets wordt bewaard). ' : '') + S.rows.length + ' transacties uit ' + names.length + ' bestand' + (names.length > 1 ? 'en' : '') + ' ingelezen' + (S.dups ? ', ' + S.dups + ' dubbele regels overgeslagen' : '') + '. Verslagjaar ' + S.period.year + '.', 'ok');
@@ -291,8 +291,8 @@ async function setRows(lists, names, sample) {
   try {
     const row = await api.rapportage(S.d.id, S.rap.jaar);
     if (row) {
-      S.overrides = row.overrides || {}; S.manual = row.handmatig || {}; S.rap.versie = row.versie;
-      const n = Object.keys(S.overrides).length + Object.keys(S.manual).length;
+      S.overrides = row.overrides || {}; S.manual = row.handmatig || {}; S.specs = row.specificaties || {}; S.rap.versie = row.versie;
+      const n = Object.keys(S.overrides).length + Object.keys(S.manual).length + Object.keys(S.specs).length;
       recompute(); renderAll();
       if (n) say('st2', $('#st2').textContent + ' Eerder bewaarde indeling van ' + S.period.year + ' hersteld (' + n + ' keuzes).', 'ok');
     }
@@ -397,13 +397,42 @@ function lines(items) {
   if (!nz.length) return h('p', { class: 'muted small', text: 'Geen posten' });
   return h('div', { class: 'scroll', style: 'margin-top:0' }, h('table', null, h('tbody', null, nz.map(x => h('tr', null, h('td', { text: x.label }), h('td', { class: 'num', text: eur(x.cents) }))))));
 }
+function bannerNode(m) {
+  const errs = m.warnings.filter(w => w.lvl === 'err');
+  if (!m.warnings.length) return h('div', { class: 'banner ok' }, h('strong', null, 'De cijfers sluiten. '), 'Afwijking ' + eur(0) + '. Je kunt het verslag maken.');
+  return h('div', { class: 'banner ' + (errs.length ? 'err' : 'warn') }, h('strong', null, errs.length ? 'Nog niet klaar' : 'Let op'), h('ul', null, m.warnings.map(w => h('li', { text: w.msg }))));
+}
+const specState = x => x.complete ? 'Compleet' : (!x.hasText && !x.hasDocs ? 'Specificatie en bonnen ontbreken' : !x.hasText ? 'Specificatie ontbreekt' : 'Bonnen/facturen ontbreken');
+function specChanged() {
+  persistRap();
+  S.model = computeReport(S.txs, S.accounts, { manual: S.manual, labels: S.labels, period: S.period, specs: S.specs });
+  const m = S.model;
+  const hold = $('#repBanner'); if (hold) clear(hold).append(bannerNode(m));
+  m.specs.forEach(x => { const pill = document.querySelector('[data-spec="' + CSS.escape(x.key) + '"]'); if (pill) { pill.className = 'pill ' + (x.complete ? 'ok' : 'err'); pill.textContent = specState(x); } });
+  renderNav();
+}
+function specPanel(m) {
+  const box = h('div', { id: 'repSpecs' }, h('h3', { text: 'Specificatie bij uitgaven boven ' + eur(SPEC_LIMIT) }),
+    h('p', { class: 'small muted', style: 'margin:0 0 8px;max-width:75ch', text: 'Voor elke uitgavencategorie die in totaal boven ' + eur(SPEC_LIMIT) + ' uitkomt, is een specificatie nodig van de uitgaven met de bonnen of facturen. Beschrijf waaraan het geld is besteed en vermeld per bon of factuur de leverancier, de datum en het bedrag (of de bestandsnaam). De bestanden zelf voeg je bij het verslag; ze komen niet in deze app.' }));
+  m.specs.forEach(x => {
+    const cur = S.specs[x.key] || {};
+    const set = k => e => { S.specs[x.key] = { ...(S.specs[x.key] || {}), [k]: e.target.value }; specChanged(); };
+    const pill = h('span', { class: 'pill ' + (x.complete ? 'ok' : 'err'), 'data-spec': x.key, text: specState(x) });
+    box.append(h('details', { class: 'tx spec', open: true },
+      h('summary', null, x.label, ' ', h('span', { class: 'mono', text: eur(x.cents) }), ' ', pill),
+      h('div', { class: 'scroll' }, h('table', null, h('thead', null, h('tr', null, ['Datum', 'Naam', 'Omschrijving', 'Bedrag'].map((t, i) => h('th', { class: i === 3 ? 'num' : '', text: t })))),
+        h('tbody', null, x.items.map(o => h('tr', null, h('td', { text: nlDate(o.date) }), h('td', { text: o.name }), h('td', { text: o.desc }), h('td', { class: 'num', text: eur(o.cents) })))))),
+      h('div', { class: 'fields' },
+        h('label', { class: 'wide' }, h('span', { text: 'Specificatie en toelichting' }), h('textarea', { 'aria-label': 'Specificatie en toelichting voor ' + x.label, value: cur.tekst || '', oninput: set('tekst') })),
+        h('label', { class: 'wide' }, h('span', { text: 'Bonnen en facturen (een per regel: leverancier, datum, bedrag of bestandsnaam)' }), h('textarea', { 'aria-label': 'Bonnen en facturen voor ' + x.label, value: cur.bijlagen || '', oninput: set('bijlagen') })))));
+  });
+  return box;
+}
 function renderReport() {
   const box = clear($('#report'));
   const m = S.model;
   if (!m) { box.append(h('div', { class: 'empty' }, 'Het rapport verschijnt zodra een bankbestand is ingelezen.')); return; }
-  const errs = m.warnings.filter(w => w.lvl === 'err');
-  if (!m.warnings.length) box.append(h('div', { class: 'banner ok' }, h('strong', null, 'De cijfers sluiten. '), 'Afwijking ' + eur(0) + '. Je kunt het verslag maken.'));
-  else box.append(h('div', { class: 'banner ' + (errs.length ? 'err' : 'warn') }, h('strong', null, errs.length ? 'Nog niet klaar' : 'Let op'), h('ul', null, m.warnings.map(w => h('li', { text: w.msg })))));
+  box.append(h('div', { id: 'repBanner' }, bannerNode(m)));
   const fig = (l, v, key) => h('div', { class: 'fig' + (key ? ' key' : '') }, h('span', { text: l }), h('strong', { text: v == null ? 'ontbreekt' : eur(v) }));
   box.append(h('div', { class: 'figs' }, fig('Inkomen (A)', m.A, 1), fig('Uitgaven (B)', m.B, 1), fig('Verschil (C)', m.C, 1), fig('Saldo begin (D)', m.D), fig('Saldo eind (E)', m.E), fig('Saldoverschil (F)', m.F), fig('Afwijking (F min C)', m.dev, 1)));
   box.append(h('div', { class: 'cols' }, h('div', null, h('h3', { text: 'Inkomsten' }), lines(m.income)), h('div', null, h('h3', { text: 'Uitgaven' }), lines(m.expense))));
@@ -411,8 +440,9 @@ function renderReport() {
     h('tbody', null, m.overige.map(o => h('tr', null, h('td', { text: nlDate(o.date) }), h('td', { text: o.name }), h('td', { text: o.desc }), h('td', { class: 'num', text: eur(-o.cents) }))),
       h('tr', null, h('td', { colSpan: 3 }, h('strong', { text: 'Totaal overige uitgaven' })), h('td', { class: 'num' }, h('strong', { text: eur(m.overigeTotal) })))))));
   if (m.interne.length) box.append(h('h3', { text: 'Interne overboekingen' }), h('div', { class: 'scroll', style: 'margin-top:4px' }, h('table', null, h('tbody', null, m.interne.map(i => h('tr', null, h('td', { class: 'mono', text: i.van }), h('td', { text: 'naar' }), h('td', { class: 'mono', text: i.naar }), h('td', { class: 'num', text: eur(i.cents) })))))));
+  if (m.specs.length) box.append(specPanel(m));
   const y = m.period.year;
-  const word = h('button', { class: 'btn primary', type: 'button', onclick: () => { saveFile('Rekening_verantwoording_' + y + '.docx', buildDocx(m, yearify(S.profile, y))); say('st4', 'Word-bestand klaar. Controleer de ingevulde gegevens voor je het indient.', 'ok'); } }, 'Word-verslag maken (.docx)');
+  const word = h('button', { class: 'btn primary', type: 'button', onclick: () => { saveFile('Rekening_verantwoording_' + y + '.docx', buildDocx(S.model, yearify(S.profile, y))); say('st4', 'Word-bestand klaar. Controleer de ingevulde gegevens voor je het indient.', 'ok'); } }, 'Word-verslag maken (.docx)');
   const xl = h('button', { class: 'btn', type: 'button', onclick: () => { saveFile(y + '_rekening.xlsx', buildXlsx(m, S.txs)); say('st4', 'Excel-controlebestand klaar.', 'ok'); } }, 'Excel-controlebestand (.xlsx)');
   box.append(h('div', { class: 'row', style: 'margin-top:22px' }, word, xl), h('p', { class: 'status', id: 'st4', role: 'status' }));
   if (S.sample) box.append(h('p', { class: 'small muted', text: 'Dit rapport komt uit het voorbeeld met verzonnen gegevens.' }));

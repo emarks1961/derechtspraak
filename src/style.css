@@ -136,3 +136,6 @@ table.members select{width:auto}
 .tag{font-size:12px;border-radius:999px;padding:1px 8px;background:var(--accent-soft);color:var(--accent)}
 [hidden]{display:none!important}
 .tabs button{white-space:nowrap}
+details.spec{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:10px;background:var(--bg)}
+details.spec>summary{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+details.spec textarea{min-height:90px}

@@ -36,9 +36,9 @@
     async saveRapportage(id, jaar, versie, inh) {
       if (typeof jaar !== 'number') ctl.log.push('JAAR GEEN GETAL');
       const db = load(); let r = db.rap.find(x => x.dossier_id === id && x.jaar === jaar);
-      if (versie == null) { if (r) return null; r = { dossier_id: id, jaar, versie: 1, overrides: {}, handmatig: {} }; db.rap.push(r); }
+      if (versie == null) { if (r) return null; r = { dossier_id: id, jaar, versie: 1, overrides: {}, handmatig: {}, specificaties: {} }; db.rap.push(r); }
       else { if (!r || r.versie !== versie) return null; r.versie++; }
-      r.overrides = clone(inh.overrides); r.handmatig = clone(inh.handmatig); ctl.saves.rap++; save(db); return { versie: r.versie };
+      r.overrides = clone(inh.overrides); r.handmatig = clone(inh.handmatig); r.specificaties = clone(inh.specificaties || {}); ctl.saves.rap++; save(db); return { versie: r.versie };
     },
     async leden(d) { const db = load(), me = cur(); return db.leden.filter(l => l.dossier_id === d).map(l => ({ user_id: l.user_id, email: db.users.find(u => u.id === l.user_id).email, rol: l.rol, is_ik: l.user_id === me.id })); },
     async uitnodigingen(d) { return load().uitn.filter(i => i.dossier_id === d); },

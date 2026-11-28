@@ -32,6 +32,10 @@ en per jaar de handmatige keuzes (transactie-id → categorie, handmatige saldi)
    De build stopt met een duidelijke melding als een geheime sleutel is ingevuld.
 3. Deploy, open de site, maak een account, bevestig je e-mail en maak je eerste dossier. Importeer daarbij het instellingenbestand (`.json`) van eerder gebruik.
 
+## Specificatieplicht boven € 2.000
+
+Komt een categorie in het rapport in totaal boven € 2.000,00 uit (exact € 2.000,00 telt niet), dan eist de app een specificatie van de uitgaven en de bijbehorende bonnen/facturen. Bij zo'n categorie in stap 4 vul je een toelichting in en een lijst van de bijgevoegde bonnen en facturen. Zolang een van beide ontbreekt staat er een rode melding en is het rapport niet compleet. De ingevulde teksten worden per dossier en jaar bewaard in `rapportages.specificaties`. De bonnen zelf worden niet geüpload; het Word-verslag bevat een sectie met de transacties, de toelichting en de bonnenlijst, zodat je de stukken zelf kunt bijvoegen. Bestaande databases krijgen de kolom met `alter table public.rapportages add column if not exists specificaties jsonb not null default '{}'::jsonb;` (staat ook in `supabase/schema.sql`).
+
 ## Rollen
 
 | Rol | Mag |

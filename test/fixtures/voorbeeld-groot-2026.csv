@@ -1,0 +1,5 @@
+"IBAN/BBAN","Volgnr","Datum","Bedrag","Saldo na trn","Tegenrekening IBAN/BBAN","Naam tegenpartij","Omschrijving-1"
+"NL00TEST0000000003","000001","2026-01-02","+5000,00","+5000,00","","Voorbeeld Uitkeringsinstantie","Uitkering"
+"NL00TEST0000000003","000002","2026-02-03","-1500,00","+3500,00","","Voorbeeld Energie","Jaarafrekening deel 1"
+"NL00TEST0000000003","000003","2026-03-03","-900,00","+2600,00","","Voorbeeld Energie","Jaarafrekening deel 2"
+"NL00TEST0000000003","000004","2026-03-10","-300,00","+2300,00","","Voorbeeld Supermarkt","Boodschappen"

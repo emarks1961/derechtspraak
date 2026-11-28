@@ -72,11 +72,11 @@
       async rapportage(dossierId, jaar) { return ok(await sb.from('rapportages').select('*').eq('dossier_id', dossierId).eq('jaar', jaar).maybeSingle()); },
       async saveRapportage(dossierId, jaar, versie, inhoud) {
         if (versie == null) {
-          const r = await sb.from('rapportages').insert({ dossier_id: dossierId, jaar, overrides: inhoud.overrides, handmatig: inhoud.handmatig }).select('versie').single();
+          const r = await sb.from('rapportages').insert({ dossier_id: dossierId, jaar, overrides: inhoud.overrides, handmatig: inhoud.handmatig, specificaties: inhoud.specificaties }).select('versie').single();
           if (r.error && (r.error.code === '23505')) return null;      // iemand anders was eerst
           return ok(r);
         }
-        const r = ok(await sb.from('rapportages').update({ overrides: inhoud.overrides, handmatig: inhoud.handmatig }).eq('dossier_id', dossierId).eq('jaar', jaar).eq('versie', versie).select('versie'));
+        const r = ok(await sb.from('rapportages').update({ overrides: inhoud.overrides, handmatig: inhoud.handmatig, specificaties: inhoud.specificaties }).eq('dossier_id', dossierId).eq('jaar', jaar).eq('versie', versie).select('versie'));
         return r.length ? r[0] : null;
       },
 

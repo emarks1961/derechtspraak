@@ -43,11 +43,15 @@ create table if not exists public.rapportages (
   jaar        integer not null check (jaar between 2000 and 2100),
   overrides   jsonb not null default '{}'::jsonb,   -- keuze per transactie (id = rekening#volgnummer)
   handmatig   jsonb not null default '{}'::jsonb,   -- handmatige begin- en eindsaldi
+  specificaties jsonb not null default '{}'::jsonb, -- per categorie boven EUR 2.000: toelichting en lijst van bonnen/facturen
   versie      integer not null default 1,
   updated_at  timestamptz not null default now(),
   updated_by  uuid references auth.users (id),
   primary key (dossier_id, jaar)
 );
+
+-- Voor installaties van voor de specificatieplicht:
+alter table public.rapportages add column if not exists specificaties jsonb not null default '{}'::jsonb;
 
 -- ------------------------------------------------------- hulpfuncties
 
