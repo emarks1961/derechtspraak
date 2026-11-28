@@ -1,0 +1,73 @@
+{
+  "formaat": "rv-instellingen",
+  "versie": 1,
+  "profiel": {
+    "naam": "Jan Voorbeeld",
+    "geboortedatum": "01-01-1970",
+    "zaakkenmerk": "DEMO-0001",
+    "ingediendDoor": "Demo Bewindvoerder",
+    "soortMaatregel": "Bewind"
+  },
+  "rekeningen": {
+    "NL00TEST0000000101": "Betaalrekening",
+    "NL00TEST0000000102": "Leefgeldrekening"
+  },
+  "regels": [
+    {
+      "naam": "Voorbeeld Woningcorporatie",
+      "cat": "U:Huur/kostgeld"
+    },
+    {
+      "naam": "Voorbeeld Uitkeringsinstantie",
+      "cat": "I:Uitkering (UWV / Uitvoeringsinstituut)"
+    },
+    {
+      "naam": "Voorbeeld Zorginstelling",
+      "cat": "U:Eigen bijdrage zorg met verblijf"
+    },
+    {
+      "naam": "Voorbeeld Energie",
+      "cat": "U:Energie (gas en elektra)"
+    },
+    {
+      "naam": "Voorbeeld Zorgverzekeraar",
+      "cat": "U:Premie zorgverzekering"
+    },
+    {
+      "naam": "Voorbeeld Telecom",
+      "cat": "U:Vaste telefoon, televisie en internet"
+    },
+    {
+      "naam": "Voorbeeld Mobiel",
+      "cat": "U:Mobiele telefoon"
+    },
+    {
+      "naam": "Voorbeeld Bank",
+      "cat": "U:Bankkosten"
+    },
+    {
+      "naam": "Voorbeeld Supermarkt",
+      "cat": "U:Leefgeld/zakgeld"
+    },
+    {
+      "naam": "Voorbeeld Sportvereniging",
+      "cat": "U:Hobby's/contributies/abonnementen"
+    },
+    {
+      "naam": "Voorbeeld Toeslagen",
+      "cat": "I:Toeslagen - zorgtoeslag"
+    },
+    {
+      "naam": "Voorbeeld Belastingdienst",
+      "cat": "I:Belastingteruggave"
+    },
+    {
+      "naam": "Voorbeeld Kledingzaak",
+      "cat": "U:Kleding en schoenen"
+    },
+    {
+      "naam": "Voorbeeld Reisbureau",
+      "cat": "U:Vakantie/uitjes"
+    }
+  ]
+}
