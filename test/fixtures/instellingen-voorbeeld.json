@@ -1,0 +1,13 @@
+{
+  "formaat": "rv-instellingen",
+  "versie": 1,
+  "profiel": { "naam": "Voorbeeld Betrokkene", "zaakkenmerk": "VOORBEELD-0001", "ingediendDoor": "Voorbeeld Bewindvoerder" },
+  "rekeningen": { "NL00TEST0000000001": "Betaalrekening", "NL00TEST0000000002": "Leefgeldrekening" },
+  "regels": [
+    { "naam": "Voorbeeld Uitkeringsinstantie", "cat": "I:Uitkering (UWV / Uitvoeringsinstituut)" },
+    { "naam": "Voorbeeld Zorginstelling", "cat": "U:Eigen bijdrage zorg met verblijf" },
+    { "naam": "Voorbeeld Energie", "cat": "U:Energie (gas en elektra)" },
+    { "naam": "Voorbeeld Supermarkt", "cat": "U:Leefgeld/zakgeld" },
+    { "naam": "Onbekende categorie", "cat": "U:Bestaat niet" }
+  ]
+}

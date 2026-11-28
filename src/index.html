@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>R&amp;V Bewind</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="boot" class="center"><span>Laden…</span></div>
+
+<main id="authView" hidden>
+  <div class="auth">
+    <h1>R&amp;V Bewind</h1>
+    <p class="lead">Maak de rekening en verantwoording voor de rechtbank uit een Rabobank CSV-export. Log in om je dossiers te openen.</p>
+    <div class="card" id="authBox"></div>
+  </div>
+</main>
+
+<div id="appView" hidden>
+  <div class="topbar">
+    <span class="brand">R&amp;V Bewind</span>
+    <select id="dossierSel" aria-label="Dossier"></select>
+    <button class="btn small" id="btnNew" type="button">Nieuw dossier</button>
+    <span class="grow"></span>
+    <button class="save ok" id="saveChip" type="button" disabled>Opgeslagen</button>
+    <button class="btn small" id="btnAccess" type="button">Toegang</button>
+    <span class="who" id="who"></span>
+    <button class="btn small" id="btnOut" type="button">Uitloggen</button>
+  </div>
+
+  <div class="wrap">
+    <section id="emptyState" class="panel" hidden style="margin-top:32px">
+      <h2>Nog geen dossier</h2>
+      <p class="lead">Maak een dossier aan voor de persoon onder bewind, of laat een eigenaar je uitnodigen met het e-mailadres <strong id="mailHint"></strong>. Een uitnodiging verschijnt hier zodra je opnieuw inlogt.</p>
+      <button class="btn primary" id="btnNewEmpty" type="button">Dossier aanmaken</button>
+      <p class="status" id="stEmpty" role="status"></p>
+    </section>
+
+    <div id="workspace" hidden>
+      <header class="hero">
+        <h1><span id="heroName"></span><span class="role" id="heroRole"></span></h1>
+        <p>Je begint met de instellingen van dit dossier, leest het bankbestand in en deelt nieuwe tegenpartijen in. Bankgegevens blijven in je browser; alleen instellingen en indelingen worden bewaard.</p>
+      </header>
+      <p class="banner warn" id="roNote" hidden>Je hebt leesrechten in dit dossier. Je kunt rapporten maken, maar wijzigingen worden niet bewaard.</p>
+      <nav class="steps" id="steps" aria-label="Stappen"></nav>
+
+      <section class="panel" id="s1">
+        <h2><span class="n">1</span>Instellingen</h2>
+        <p class="lead">De gegevens van het verslag en je indeling van tegenpartijen. Wijzigingen worden automatisch bewaard.</p>
+        <div class="banner err" id="conflict" hidden>
+          <strong>Dit dossier is ondertussen door iemand anders gewijzigd.</strong> Jouw laatste wijzigingen zijn nog niet bewaard.
+          <div class="row"><button class="btn" id="btnConflictTheirs" type="button">Laad hun versie (mijn wijzigingen vervallen)</button><button class="btn" id="btnConflictMine" type="button">Bewaar mijn versie (overschrijft die van hen)</button></div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnImport" type="button">Instellingenbestand importeren</button>
+          <button class="btn" id="btnExport" type="button">Back-up als bestand</button>
+          <input type="file" id="fileSettings" accept=".json,application/json" hidden>
+        </div>
+        <p class="status" id="st1" role="status"></p>
+        <div id="profileForm"></div>
+      </section>
+
+      <section class="panel" id="s2">
+        <h2><span class="n">2</span>Bankafschriften</h2>
+        <p class="lead">Lees de CSV in met alle transacties van het jaar. Begin- en eindsaldo komen uit de kolom Saldo na trn. Er mogen meerdere bestanden tegelijk. De bestanden verlaten je browser niet.</p>
+        <div class="drop" id="drop">
+          <p>Sleep een of meer CSV-bestanden hierheen</p>
+          <div class="row" style="justify-content:center">
+            <button class="btn primary" id="btnOpenCsv" type="button">Kies CSV-bestand</button>
+            <button class="btn" id="btnSample" type="button">Probeer met voorbeeld</button>
+          </div>
+          <input type="file" id="fileCsv" accept=".csv,text/csv,text/plain" multiple hidden>
+        </div>
+        <p class="status" id="st2" role="status"></p>
+        <p class="small muted" id="jaren"></p>
+        <div id="accounts"></div>
+      </section>
+
+      <section class="panel" id="s3">
+        <h2><span class="n">3</span>Indelen</h2>
+        <p class="lead">Elke tegenpartij krijgt één categorie. Nieuwe namen staan bovenaan met een rode streep. Een keuze wordt onthouden als regel in dit dossier en geldt ook volgend jaar.</p>
+        <p class="status" id="st3" role="status"></p>
+        <div id="cps"></div>
+      </section>
+
+      <section class="panel" id="s4">
+        <h2><span class="n">4</span>Rapport</h2>
+        <p class="lead">De controle vergelijkt inkomen min uitgaven met het verschil tussen begin- en eindsaldo. Het verslag mag pas weg als die afwijking nul is of uitgelegd.</p>
+        <div id="report"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlgNew" aria-labelledby="dlgNewTitle"><h2 id="dlgNewTitle">Nieuw dossier</h2><div id="dlgNewBody"></div></dialog>
+<dialog id="dlgAccess" aria-label="Toegang"><div id="dlgAccessBody"></div></dialog>
+<noscript><p style="padding:24px">Deze applicatie heeft JavaScript nodig.</p></noscript>
+
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="core.js"></script>
+<script src="api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

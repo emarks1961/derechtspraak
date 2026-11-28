@@ -1,0 +1,18 @@
+{
+  "name": "derechtspraak",
+  "version": "1.0.0",
+  "private": true,
+  "description": "R&V Bewind: rekening en verantwoording voor de rechtbank, met login en bewaarde instellingen in Supabase.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node test/core.test.mjs && node test/schema.test.mjs",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "playwright": "^1.50.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
