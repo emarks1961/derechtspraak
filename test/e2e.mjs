@@ -43,14 +43,13 @@ await page.click('#authGo');
 await page.waitForFunction(() => /klopt niet/.test(document.querySelector('#authMsg').textContent));
 ok('verkeerd wachtwoord geeft een Nederlandse melding');
 
-// 2. account maken (nep: direct bevestigd) en inloggen
-await page.getByRole('tab', { name: 'Nieuw account' }).click();
-assert.match(await txt('#authBox'), /minstens 10 tekens/);
+// 2. accounts bestaan alleen op uitnodiging: er is geen tabblad om er zelf een te maken
+assert.equal(await page.getByRole('tab', { name: /Nieuw account/ }).count(), 0); ok('geen tabblad om zelf een account te maken');
+await page.evaluate(() => window.__fake.seed('eva@example.nl', 'een-lang-wachtwoord'));
 await page.fill('#email', 'eva@example.nl'); await page.fill('#pw', 'een-lang-wachtwoord');
 await page.click('#authGo');
 await page.waitForSelector('#appView:not([hidden])');
-assert.match(await txt('#emptyState'), /Nog geen dossier/); ok('nieuw account komt in lege toestand terecht');
-// (nep-signUp logt direct in)
+assert.match(await txt('#emptyState'), /Nog geen dossier/); ok('ingelogd account komt in lege toestand terecht');
 
 // 3. dossier aanmaken met instellingenbestand
 await page.click('#btnNewEmpty');

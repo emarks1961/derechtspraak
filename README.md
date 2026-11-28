@@ -40,8 +40,8 @@ en per jaar de handmatige keuzes (transactie-id → categorie, handmatige saldi)
 | Bewerker | instellingen en indelingen wijzigen |
 | Lezer | kijken en rapporten maken; wijzigingen worden niet bewaard |
 
-Een eigenaar nodigt iemand uit met een e-mailadres. Heeft die persoon al een bevestigd account, dan is de toegang direct actief.
-Anders gaat de toegang in zodra die persoon een account maakt met dat adres en inlogt. Zonder uitnodiging ziet een nieuw account niets.
+Accounts worden niet zelf aangemaakt (aanmelden staat uit in Supabase). De beheerder maakt of nodigt ze uit in Supabase (*Authentication → Users → Add user / Invite user*).
+Een eigenaar geeft daarna in de app toegang tot een dossier met het e-mailadres. Heeft die persoon al een bevestigd account, dan is de toegang direct actief; anders gaat ze in bij de eerste keer inloggen. Zonder toegang ziet een account niets.
 Een dossier houdt altijd minstens één eigenaar. Twee mensen die tegelijk wijzigen overschrijven elkaar niet: de app meldt een conflict.
 
 ## Lokaal draaien en testen

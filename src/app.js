@@ -91,17 +91,18 @@ function renderAuth(msg, cls) {
     return;
   }
   const email = h('input', { type: 'email', id: 'email', autocomplete: 'username', required: true, placeholder: 'naam@voorbeeld.nl' });
-  const pw = h('input', { type: 'password', id: 'pw', autocomplete: authTab === 'nieuw' ? 'new-password' : 'current-password', required: true, minLength: authTab === 'nieuw' ? 10 : 1 });
+  const pw = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', required: true });
   const tab = (id, label) => h('button', { type: 'button', role: 'tab', 'aria-selected': authTab === id ? 'true' : 'false', onclick: () => { authTab = id; renderAuth(); } }, label);
-  const go = { in: 'Inloggen', nieuw: 'Account maken', vergeten: 'Herstelmail sturen' }[authTab];
+  const go = { in: 'Inloggen', vergeten: 'Mail sturen' }[authTab];
   box.append(...[
-    h('div', { class: 'tabs', role: 'tablist' }, tab('in', 'Inloggen'), tab('nieuw', 'Nieuw account'), tab('vergeten', 'Wachtwoord kwijt')),
+    h('div', { class: 'tabs', role: 'tablist' }, tab('in', 'Inloggen'), tab('vergeten', 'Wachtwoord kwijt of eerste keer')),
     h('form', { class: 'form', onsubmit: onAuthSubmit },
       h('label', null, 'E-mailadres', email),
-      authTab === 'vergeten' ? null : h('label', null, authTab === 'nieuw' ? 'Wachtwoord (minstens 10 tekens)' : 'Wachtwoord', pw),
+      authTab === 'vergeten' ? null : h('label', null, 'Wachtwoord', pw),
       h('button', { class: 'btn primary', type: 'submit', id: 'authGo', text: go })),
     h('p', { class: 'status', id: 'authMsg', role: 'status' }),
-    authTab === 'nieuw' ? h('p', { class: 'note', text: 'Na het aanmaken krijg je een e-mail om je adres te bevestigen. Zonder uitnodiging van een eigenaar zie je geen dossiers.' }) : null].filter(Boolean));
+    authTab === 'vergeten' ? h('p', { class: 'note', text: 'Heb je een uitnodiging gekregen of ben je je wachtwoord vergeten? Vul je e-mailadres in; je krijgt een mail met een link om een wachtwoord te kiezen. Een account aanmaken kan alleen op uitnodiging.' }) : null
+  ].filter(Boolean));
   if (msg) authSay(msg, cls);
 }
 function authSay(msg, cls) { const el = $('#authMsg'); if (el) { el.textContent = msg; el.className = 'status' + (cls ? ' ' + cls : ''); } }
@@ -111,11 +112,7 @@ async function onAuthSubmit(e) {
   const btn = $('#authGo'); btn.disabled = true; authSay('Even geduld…');
   try {
     if (authTab === 'in') { await api.signIn(email, pw); const u = await api.session(); await enterApp(u); }
-    else if (authTab === 'nieuw') {
-      const r = await api.signUp(email, pw);
-      if (r.needsConfirm) { authTab = 'in'; renderAuth('Er is een bevestigingsmail onderweg naar ' + email + '. Klik op de link in die mail en log daarna in.', 'ok'); return; }
-      const u = await api.session(); await enterApp(u);
-    } else { await api.resetPassword(email); authSay('Als dit adres bij ons bekend is, is er een mail verstuurd met een link om een nieuw wachtwoord te kiezen.', 'ok'); }
+    else { await api.resetPassword(email); authSay('Als dit adres bij ons bekend is, is er een mail verstuurd met een link om een nieuw wachtwoord te kiezen.', 'ok'); }
   } catch (err) { authSay(err.message, 'err'); } finally { const b = $('#authGo'); if (b) b.disabled = false; }
 }
 

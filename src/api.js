@@ -11,6 +11,7 @@
       [/email not confirmed/i, 'Bevestig eerst je e-mailadres met de link in de e-mail die je hebt gekregen.'],
       [/password should be at least/i, 'Dit wachtwoord is te kort.'],
       [/weak|pwned|easy to guess/i, 'Dit wachtwoord is te zwak. Kies een langer wachtwoord.'],
+      [/signups? not allowed|signup is disabled/i, 'Een account aanmaken kan alleen op uitnodiging. Vraag een eigenaar om je uit te nodigen.'],
       [/rate limit|too many/i, 'Te veel pogingen. Wacht even en probeer het opnieuw.'],
       [/same password/i, 'Kies een ander wachtwoord dan het huidige.'],
       [/failed to fetch|networkerror|load failed/i, 'Geen verbinding met de server. Controleer je internet en probeer het opnieuw.'],

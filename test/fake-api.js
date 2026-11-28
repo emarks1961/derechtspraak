@@ -3,7 +3,7 @@
   const KEY = 'fake-db';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { users: [], dossiers: [], leden: [], uitn: [], rap: [], seq: 1 }; } catch (e) { return { users: [], dossiers: [], leden: [], uitn: [], rap: [], seq: 1 }; } };
   const save = db => localStorage.setItem(KEY, JSON.stringify(db));
-  const ctl = window.__fake = { conflictOnce: false, failSaves: 0, saves: { dossier: 0, rap: 0 }, log: [] };
+  const ctl = window.__fake = { seed(email, pw) { const db = load(); db.users.push({ id: 'u' + db.seq++, email, pw, ok: true }); save(db); }, conflictOnce: false, failSaves: 0, saves: { dossier: 0, rap: 0 }, log: [] };
   let cb = () => {};
   const cur = () => { try { return JSON.parse(localStorage.getItem('fake-session')); } catch (e) { return null; } };
   const err = m => { const e = new Error(m); throw e; };
